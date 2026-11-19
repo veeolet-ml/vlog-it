@@ -17,30 +17,35 @@ const SignUp = () => {
   const formInputs: FormInputProps[] = [
     {
       text: "Full name",
+      type: "text",
       image: fullNameImage,
       value: formName,
       setValue: setFormName,
     },
     {
       text: "Telephone",
+      type: "tel",
       image: phoneImage,
       value: formTelephone,
       setValue: setFormTelephone,
     },
     {
       text: "E-mail",
+      type: "email",
       image: emailImage,
       value: formEmail,
       setValue: setFormEmail,
     },
     {
       text: "Password",
+      type: "password",
       image: lockImage,
       value: formPassword,
       setValue: setFormPassword,
     },
     {
       text: "Confirm Password",
+      type: "password",
       image: lockImage,
       value: formConfirmPassword,
       setValue: setFormConfirmPassword,
