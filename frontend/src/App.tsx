@@ -1,5 +1,8 @@
-import SignUp from "./pages/sign_up/SignUp";
+import SignUp from "./pages/SignUp/SignUp";
 import NavBar from "./components/NavBar/NavBar";
+import { Navigate, Route, Routes } from "react-router";
+import Login from "./pages/Login/Login";
+import ForgotPassword from "./pages/ForgotPassword/ForgotPassword";
 
 function App() {
   return (
@@ -11,7 +14,12 @@ function App() {
         min-[44rem]:bg-[url('/src/assets/tablet-bg.png')]
         xl:bg-[url(/src/assets/desktop-bg.png')]"
       >
-        <SignUp></SignUp>
+        <Routes>
+          <Route path="/" element={<Navigate to="/register" replace />} />
+          <Route path="register" element={<SignUp />} />
+          <Route path="login" element={<Login />} />
+          <Route path="login/forgot-password" element={<ForgotPassword />} />
+        </Routes>
       </main>
     </div>
   );

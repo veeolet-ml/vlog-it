@@ -1,16 +1,20 @@
 import vlogSvg from "../../assets/vlog.svg";
 import logoSvg from "../../assets/logo.svg";
 import { useState } from "react";
+import { Link, NavLink } from "react-router";
+
+const navLinkClass = (isActive: boolean) =>
+  `rounded-sm border px-2 py-0.5 ${isActive ? "border-white" : "border-transparent hover:underline"}`;
 
 const NavBar = () => {
   const [open, setOpen] = useState(false);
 
   return (
     <nav className="relative flex flex-wrap items-center justify-between px-6 py-2 rounded-b-xl bg-blue-700 text-white">
-      <a href="#" className="inline-flex items-center gap-1">
+      <NavLink to="/" className="inline-flex items-center gap-1">
         <img src={vlogSvg} alt="vlog word svg" className="h-4 w-auto" />
         <img src={logoSvg} alt="IT logo svg" className="h-7 w-auto" />
-      </a>
+      </NavLink>
       <button
         className="md:hidden"
 
@@ -34,17 +38,19 @@ const NavBar = () => {
         </svg>
       </button>
       <div
-        className={`${open ? "flex" : "hidden"} absolute bg-blue-700 right-6 top-full z-20 min-w-36 gap-4 rounded-b-xl flex-col p-4 text-left shadow-md md:static md:flex md:flex-row md:items-baseline md:bg-transparent md:p-0 md:shadow-none`}
+        className={`${open ? "flex" : "hidden"} absolute bg-blue-700 right-6 top-full z-20 min-w-36 gap-4 rounded-b-xl flex-col p-4 text-left shadow-md md:static md:flex md:flex-row md:items-center md:bg-transparent md:p-0 md:shadow-none`}
       >
-        <a href="#" className="hover:underline">
+        <Link to="#" className={navLinkClass(false)}>
           Search
-        </a>
-        <a href="#" className="hover:underline">
+        </Link>
+
+        <NavLink to="/login" className={({ isActive }) => navLinkClass(isActive)}>
           Login
-        </a>
-        <a href="#" className="rounded-sm border border-white px-2 py-0.5">
+        </NavLink>
+
+        <NavLink to="/register" className={({ isActive }) => navLinkClass(isActive)}>
           Register
-        </a>
+        </NavLink>
       </div>
     </nav>
   );
