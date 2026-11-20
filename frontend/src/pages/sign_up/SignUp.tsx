@@ -53,7 +53,7 @@ const SignUp = () => {
   ];
 
   return (
-    <div className="sign-up-container w-full max-w-lg bg-blue-700 py-6 px-8 rounded-2xl flex flex-col gap-y-5 items-center">
+    <div className="sign-up-container w-full max-w-lg bg-blue-700 my-auto py-6 px-8 rounded-2xl flex flex-col gap-y-5 items-center">
       <div className="text-center text-2xl font-bold text-white">
         Pregătit să devii influencer IT?
       </div>
