@@ -35,7 +35,7 @@ const Login = () => {
       {formInputs.map((field: FormInputProps) => (
         <FormInput key={field.text} {...field} />
       ))}
-      <FormButton text="Log in" onClick={() => {}}></FormButton>
+      <FormButton text="Log in"></FormButton>
       <div className="font-bold text-white underline">
         <Link to="/login/forgot-password">Forgot password</Link>
       </div>

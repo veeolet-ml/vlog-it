@@ -23,7 +23,7 @@ const ForgotPassword = () => {
       {formInputs.map((field: FormInputProps) => (
         <FormInput key={field.text} {...field} />
       ))}
-      <FormButton text="Send" onClick={() => {}}></FormButton>
+      <FormButton text="Send"></FormButton>
     </div>
   );
 };

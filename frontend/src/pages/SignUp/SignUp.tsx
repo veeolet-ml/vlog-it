@@ -4,7 +4,8 @@ import phoneImage from "../../assets/phone.svg";
 import emailImage from "../../assets/email.svg";
 import lockImage from "../../assets/lock.svg";
 import { type FormInputProps } from "../../components/FormInput/FormInput.tsx";
-import { useState } from "react";
+import { useState, type SubmitEvent } from "react";
+import { useNavigate } from "react-router";
 import FormButton from "../../components/FormButton/FormButton.tsx";
 
 const SignUp = () => {
@@ -13,6 +14,48 @@ const SignUp = () => {
   const [formEmail, setFormEmail] = useState("");
   const [formPassword, setFormPassword] = useState("");
   const [formConfirmPassword, setFormConfirmPassword] = useState("");
+
+  const navigate = useNavigate();
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (event: SubmitEvent) => {
+    event.preventDefault();
+    if (isSubmitting) return;
+
+    setError("");
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: formName,
+          phone: formTelephone,
+          email: formEmail,
+          password: formPassword,
+          confirmPassword: formConfirmPassword,
+        }),
+      });
+
+      if (response.status === 201) {
+        navigate("/login");
+        return;
+      }
+
+      const data = await response.json().catch(() => null);
+      setError(
+        typeof data?.message === "string"
+          ? data.message
+          : "Could not create the account. Try again.",
+      );
+    } catch {
+      setError("Could not reach the server. Try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const formInputs: FormInputProps[] = [
     {
@@ -53,15 +96,26 @@ const SignUp = () => {
   ];
 
   return (
-    <div className="sign-up-container w-full max-w-lg bg-blue-700 my-auto py-6 px-8 rounded-2xl flex flex-col gap-y-5 items-center">
+    <form
+      onSubmit={handleSubmit}
+      className="sign-up-container w-full max-w-lg bg-blue-700 my-auto py-6 px-8 rounded-2xl flex flex-col gap-y-5 items-center"
+    >
       <div className="text-center text-2xl font-bold text-white">
         Pregătit să devii influencer IT?
       </div>
       {formInputs.map((field: FormInputProps) => (
         <FormInput key={field.text} {...field} />
       ))}
-      <FormButton text="Sign Up" onClick={() => {}}></FormButton>
-    </div>
+      {error && (
+        <p role="alert" className="text-sm text-white">
+          {error}
+        </p>
+      )}
+      <FormButton
+        text={isSubmitting ? "Signing up..." : "Sign Up"}
+        disabled={isSubmitting}
+      ></FormButton>
+    </form>
   );
 };
 
