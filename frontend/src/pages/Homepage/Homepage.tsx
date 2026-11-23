@@ -57,9 +57,9 @@ const Homepage = () => {
       <div
         className="
           flex min-h-svh flex-col justify-end
-          bg-[url('/src/assets/phone-bg.png')] bg-cover bg-center bg-no-repeat
-          min-[44rem]:bg-[url('/src/assets/tablet-bg.png')]
-          xl:bg-[url('/src/assets/desktop-bg.png')]
+          bg-[url('/src/assets/homepage-phone-2.png')] bg-cover bg-center bg-no-repeat
+          min-[44rem]:bg-[url('/src/assets/homepage-tablet-2.png')]
+          xl:bg-[url('/src/assets/homepage-desktop-2.png')]
         "
       >
         <div className="flex justify-center gap-12 px-4 py-6 text-blue-700">
