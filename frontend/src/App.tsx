@@ -6,6 +6,7 @@ import ForgotPassword from "./pages/ForgotPassword/ForgotPassword";
 import Homepage from "./pages/Homepage/Homepage";
 import { useAuth } from "./hooks/auth";
 import Profile from "./pages/Profile/Profile";
+import Footer from "./components/Footer/Footer";
 
 const RequireAuth = () => {
   const { user, status } = useAuth();
@@ -18,27 +19,31 @@ const RequireAuth = () => {
 function App() {
   const { pathname } = useLocation();
   const isHome = pathname === "/";
-  const bgClasses = isHome
-    ? "min-h-0"
-    : `flex bg-contain bg-top bg-no-repeat justify-center px-4 py-8 xl:bg-cover
-        bg-[url('/src/assets/phone-bg.png')]
-        min-[44rem]:bg-[url('/src/assets/tablet-bg.png')]
-        xl:bg-[url(/src/assets/desktop-bg.png')]`;
+  const pageArtwork = `
+    bg-contain bg-top bg-no-repeat xl:bg-cover
+    bg-[url('/src/assets/phone-bg.png')]
+    min-[44rem]:bg-[url('/src/assets/tablet-bg.png')]
+    xl:bg-[url('/src/assets/desktop-bg.png')]
+  `;
 
   return (
-    <div className={`flex flex-col ${isHome ? "h-svh" : "min-h-svh"}`}>
-      <NavBar></NavBar>
-      <main className={`bg-white flex-1 ${bgClasses}`}>
-        <Routes>
-          <Route path="/" element={<Homepage />} />
-          <Route path="register" element={<SignUp />} />
-          <Route path="login" element={<Login />} />
-          <Route path="login/forgot-password" element={<ForgotPassword />} />
-          <Route element={<RequireAuth />}>
-            <Route path="profile" element={<Profile />} />
-          </Route>
-        </Routes>
-      </main>
+    <div className={`flex min-h-svh flex-col bg-white ${isHome ? "" : pageArtwork}`}>
+      <div className={`flex flex-col ${isHome ? "h-svh shrink-0" : "flex-1"}`}>
+        <NavBar></NavBar>
+        <main className={`flex-1 ${isHome ? "min-h-0" : "flex justify-center px-4 py-8"}`}>
+          <Routes>
+            <Route path="/" element={<Homepage />} />
+            <Route path="register" element={<SignUp />} />
+            <Route path="login" element={<Login />} />
+            <Route path="login/forgot-password" element={<ForgotPassword />} />
+            <Route element={<RequireAuth />}>
+              <Route path="profile" element={<Profile />} />
+            </Route>
+          </Routes>
+        </main>
+      </div>
+
+      <Footer showBg={isHome} />
     </div>
   );
 }
