@@ -1,5 +1,6 @@
 import bigLogo from "../../assets/logo-big.svg";
 import { FaInstagram, FaFacebook, FaYoutube, FaTwitch } from "react-icons/fa";
+import { useAuth } from "../../hooks/auth";
 
 const Homepage = () => {
   const socials = [
@@ -25,6 +26,8 @@ const Homepage = () => {
     },
   ];
 
+  const { user } = useAuth();
+
   return (
     <>
       <div className="flex min-h-full flex-col">
@@ -44,7 +47,9 @@ const Homepage = () => {
 
         <div className="bg-blue-700 px-4 py-5 text-center text-white">
           <p className="mx-auto max-w-lg text-lg font-semibold md:text-2xl">
-            Bine ai venit la platforma de vloguri a departamentului de IT!
+            {user
+              ? "Ai intrat in cont! Hatz cu vlog"
+              : "Bine ai venit la platforma de vloguri a departamentului de IT!"}
           </p>
         </div>
       </div>

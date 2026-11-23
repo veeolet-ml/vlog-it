@@ -1,25 +1,8 @@
 import bcrypt from "bcrypt";
 import { Router } from "express";
 import { User } from "../models/User.ts";
-import { z } from "zod";
-
+import { registerSchema, loginSchema } from "../forms/auth.ts";
 export const authRouter = Router();
-
-const registerSchema = z
-  .object({
-    fullName: z.string().trim().min(1).max(120),
-    phone: z
-      .string()
-      .transform((value) => value.replace(/[\s().-]/g, ""))
-      .pipe(z.e164({ error: "Enter a phone number with its country code." })),
-    email: z.string().trim().toLowerCase().max(256).pipe(z.email()),
-    password: z.string().min(8, "Use at least 8 characters"),
-    confirmPassword: z.string(),
-  })
-  .refine((body) => body.password === body.confirmPassword, {
-    path: ["confirmPassword"],
-    message: "Passwords do not match.",
-  });
 
 authRouter.post("/register", async (req, res) => {
   const parsed = registerSchema.safeParse(req.body);
@@ -51,4 +34,61 @@ authRouter.post("/register", async (req, res) => {
     }
     res.status(500).json({ message: "Could not create the account." });
   }
+});
+
+authRouter.post("/login", async (req, res, next) => {
+  const parsed = loginSchema.safeParse(req.body);
+
+  if (!parsed.success) {
+    res.status(400).json({
+      message: parsed.error.issues[0]?.message ?? "Invalid login details.",
+    });
+    return;
+  }
+
+  const { email, password } = parsed.data;
+
+  const user = await User.findOne({ email }).select("+passwordHash");
+
+  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+    res.status(401).json({ message: "Invalid email or password." });
+    return;
+  }
+
+  const userId = user._id.toString();
+
+  req.session.regenerate((error) => {
+    if (error) return next(error);
+    req.session.userId = userId;
+    req.session.save((error) => {
+      if (error) return next(error);
+
+      res.status(204).end();
+    });
+  });
+});
+
+authRouter.post("/logout", (req, res, next) => {
+  req.session.destroy((error) => {
+    if (error) return next(error);
+
+    res.clearCookie("connect.sid", { path: "/" });
+    res.status(204).end();
+  });
+});
+
+authRouter.get("/me", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+
+  const { userId } = req.session;
+  const user = userId
+    ? await User.findById(userId).select("fullName email phone role").lean()
+    : null;
+
+  if (!user) {
+    res.sendStatus(401);
+    return;
+  }
+
+  res.json(user);
 });

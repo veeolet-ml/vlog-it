@@ -2,9 +2,10 @@ import FormInput from "../../components/FormInput/FormInput";
 import emailImage from "../../assets/email.svg";
 import lockImage from "../../assets/lock.svg";
 import { type FormInputProps } from "../../components/FormInput/FormInput.tsx";
-import { useState } from "react";
+import { useState, type SubmitEvent } from "react";
 import FormButton from "../../components/FormButton/FormButton.tsx";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
+import { useAuth } from "../../hooks/auth.ts";
 
 const Login = () => {
   const [formEmail, setFormEmail] = useState("");
@@ -27,15 +28,45 @@ const Login = () => {
     },
   ];
 
+  const navigate = useNavigate();
+  const { login } = useAuth();
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (event: SubmitEvent) => {
+    event.preventDefault();
+    if (isSubmitting) return;
+
+    setError("");
+    setIsSubmitting(true);
+
+    try {
+      await login(formEmail, formPassword);
+      navigate("/profile", { replace: true });
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not log in");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
-    <div className="sign-up-container w-full max-w-lg bg-blue-700 my-auto py-6 px-8 rounded-2xl flex flex-col gap-y-5 items-center">
+    <form
+      onSubmit={handleSubmit}
+      className="sign-up-container w-full max-w-lg bg-blue-700 my-auto py-6 px-8 rounded-2xl flex flex-col gap-y-5 items-center"
+    >
       <div className="text-center text-2xl font-bold text-white">
         Bine ai revenit, influencer IT!
       </div>
       {formInputs.map((field: FormInputProps) => (
         <FormInput key={field.text} {...field} />
       ))}
-      <FormButton text="Log in"></FormButton>
+      {error && (
+        <p role="alert" className="text-white">
+          {error}
+        </p>
+      )}
+      <FormButton text={isSubmitting ? "Logging in…" : "Log in"} disabled={isSubmitting} />
       <div className="font-bold text-white underline">
         <Link to="/login/forgot-password">Forgot password</Link>
       </div>
@@ -46,7 +77,7 @@ const Login = () => {
         </Link>
         .
       </div>
-    </div>
+    </form>
   );
 };
 
