@@ -1,7 +1,12 @@
 import express, { type Express, type Request, type Response } from "express";
 import mongoose from "mongoose";
 import { User } from "./models/User.ts";
+import { Tag } from "./models/Tag.ts";
+import { Vlog } from "./models/Vlog.ts";
+import { mkdir } from "node:fs/promises";
 import { authRouter } from "./routes/auth.ts";
+import { tagsRouter } from "./routes/tags.ts";
+import { mediaDir, vlogsRouter } from "./routes/vlogs.ts";
 import session from "express-session";
 
 declare module "express-session" {
@@ -35,6 +40,14 @@ app.use(
 );
 
 app.use("/api/auth", authRouter);
+app.use("/api/vlogs", vlogsRouter);
+app.use("/api/tags", tagsRouter);
+app.use(
+  "/api/media",
+  express.static(mediaDir, {
+    setHeaders: (res) => res.setHeader("X-Content-Type-Options", "nosniff"),
+  }),
+);
 
 app.get("/", (_req: Request, res: Response) => {
   res.send("<h1>Hello World!</h1>");
@@ -51,7 +64,18 @@ try {
     serverSelectionTimeoutMS: 5000,
   });
 
-  await User.init();
+  await Promise.all([User.init(), Tag.init(), Vlog.init()]);
+
+  for (const tag of [
+    { name: "IT", slug: "it" },
+    { name: "SEDINTA", slug: "sedinta" },
+    { name: "Workshop", slug: "workshop" },
+    { name: "SPORT", slug: "sport" },
+  ]) {
+    await Tag.updateOne({ slug: tag.slug }, { $setOnInsert: tag }, { upsert: true });
+  }
+
+  await mkdir(mediaDir, { recursive: true });
 
   app.listen(port, () => {
     console.log(`Connected to MongoDB. Example app listening on port ${port}`);
