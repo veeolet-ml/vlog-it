@@ -7,7 +7,7 @@ import multer from "multer";
 import { z } from "zod";
 import { Vlog } from "../models/Vlog.ts";
 import { Tag } from "../models/Tag.ts";
-import { type Types } from "mongoose";
+import { isObjectIdOrHexString, type Types } from "mongoose";
 
 type VlogTag = {
   _id: Types.ObjectId;
@@ -45,7 +45,7 @@ vlogsRouter.get("/mine", async (req, res) => {
     .lean();
 
   res.set("Cache-Control", "no-store").json(
-    vlogs.map(({ ragIds: tags = [], ...vlog }) => ({
+    vlogs.map(({ tagIds: tags = [], ...vlog }) => ({
       ...vlog,
       tags,
     })),
@@ -189,4 +189,27 @@ vlogsRouter.post("/", async (req, res) => {
   } finally {
     await Promise.allSettled([...cleanupPaths].map((path) => rm(path, { force: true })));
   }
+});
+
+vlogsRouter.get("/:id", async (req, res) => {
+  const { id } = req.params;
+  if (!isObjectIdOrHexString(id)) {
+    res.status(400).json({ message: "Invalid vlog ID." });
+    return;
+  }
+
+  const vlog = await Vlog.findById(id)
+    .select("title description videoUrl thumbnailUrl tagIds")
+    .populate("tagIds", "name slug")
+    .lean();
+
+  if (!vlog) {
+    res.status(404).json({
+      message: "Vlog not found.",
+    });
+    return;
+  }
+
+  const { tagIds: tags = [], ...details } = vlog;
+  res.json({ ...details, tags });
 });
