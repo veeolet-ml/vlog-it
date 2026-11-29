@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { type PostedVlog } from "../PostVlogModal/PostVlogModal";
 import { IoIosClose } from "react-icons/io";
+import likeIcon from "../../assets/like.svg";
+
+type LikeState = {
+  likesCount: number;
+  likedByMe: boolean;
+};
+
+type VlogDetails = PostedVlog & LikeState;
 
 type VlogViewerModalProps = {
   vlogId: string;
@@ -9,7 +17,9 @@ type VlogViewerModalProps = {
 
 const VlogViewerModal = ({ vlogId, onClose }: VlogViewerModalProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [vlog, setVlog] = useState<PostedVlog | null>(null);
+  const [vlog, setVlog] = useState<VlogDetails | null>(null);
+  const [isLiking, setIsLiking] = useState(false);
+  const [likeError, setLikeError] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -25,7 +35,7 @@ const VlogViewerModal = ({ vlogId, onClose }: VlogViewerModalProps) => {
 
         if (!response.ok) throw new Error("Could not load this vlog.");
 
-        const result: PostedVlog = await response.json();
+        const result: VlogDetails = await response.json();
         if (!controller.signal.aborted) setVlog(result);
       } catch {
         if (!controller.signal.aborted) setError("Could not load this vlog.");
@@ -39,6 +49,28 @@ const VlogViewerModal = ({ vlogId, onClose }: VlogViewerModalProps) => {
       dialog?.close();
     };
   }, [vlogId]);
+
+  const toggleLike = async () => {
+    if (!vlog || isLiking) return;
+
+    setIsLiking(true);
+    setLikeError("");
+
+    try {
+      const response = await fetch(`/api/vlogs/${vlog._id}/like`, {
+        method: vlog.likedByMe ? "DELETE" : "PUT",
+      });
+
+      if (!response.ok) throw new Error("Could not update your like.");
+
+      const result: LikeState = await response.json();
+      setVlog((current) => (current ? { ...current, ...result } : current));
+    } catch {
+      setLikeError("Could not update your like.");
+    } finally {
+      setIsLiking(false);
+    }
+  };
 
   return (
     <dialog
@@ -77,7 +109,25 @@ const VlogViewerModal = ({ vlogId, onClose }: VlogViewerModalProps) => {
             <img src={vlog.thumbnailUrl} className="w-full rounded-xl" />
           ) : null}
 
-          <h2 className="mt-3 text-2xl font-semibold">{vlog.title}</h2>
+          <div className="mt-3 flex items-start justify-between gap-4">
+            <h2 className="min-w-0 wrap-anywhere text-2xl font-semibold">{vlog.title}</h2>
+            <button
+              type="button"
+              disabled={isLiking}
+              onClick={toggleLike}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1 font-semibold hover:bg-white/10 disabled:opacity-60"
+            >
+              <img src={likeIcon} className={`size-7 ${vlog.likedByMe ? "" : "grayscale"}`} />
+              <span>{vlog.likesCount}</span>
+            </button>
+          </div>
+
+          {likeError && (
+            <p role="alert" className="mt-2 text-sm">
+              {likeError}
+            </p>
+          )}
+
           {vlog.tags.length > 0 && (
             <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
               <span>Tags:</span>
