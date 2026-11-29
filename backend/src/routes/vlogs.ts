@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { rename, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
 import { fileTypeFromFile } from "file-type";
 import multer from "multer";
 import { z } from "zod";
 import { Vlog } from "../models/Vlog.ts";
 import { Tag } from "../models/Tag.ts";
+import { VlogLike } from "../models/VlogLike.ts";
 import { isObjectIdOrHexString, type Types } from "mongoose";
 
 type VlogTag = {
@@ -31,6 +32,44 @@ const receiveUploads = multer({
   { name: "video", maxCount: 1 },
   { name: "thumbnail", maxCount: 1 },
 ]);
+
+const changeLike: RequestHandler<{ id: string }> = async (req, res) => {
+  const userId = req.session.userId;
+  const { id } = req.params;
+  if (!userId) {
+    res.sendStatus(401);
+    return;
+  }
+
+  if (!isObjectIdOrHexString(id)) {
+    res.status(400).json({ message: "Invalid vlog ID." });
+    return;
+  }
+
+  if (!(await Vlog.exists({ _id: id }))) {
+    res.status(404).json({ message: "Vlog not found." });
+    return;
+  }
+
+  const likedByMe = req.method === "PUT";
+
+  if (likedByMe) {
+    try {
+      await VlogLike.create({ vlogId: id, userId });
+    } catch (error) {
+      if (!(error instanceof Error && "code" in error && error.code === 11000)) {
+        throw error;
+      }
+    }
+  } else {
+    await VlogLike.deleteOne({ vlogId: id, userId });
+  }
+
+  const likesCount = await VlogLike.countDocuments({ vlogId: id });
+  res.json({ likesCount, likedByMe });
+};
+
+vlogsRouter.route("/:id/like").put(changeLike).delete(changeLike);
 
 vlogsRouter.get("/mine", async (req, res) => {
   const authorId = req.session.userId;
@@ -210,6 +249,14 @@ vlogsRouter.get("/:id", async (req, res) => {
     return;
   }
 
+  const userId = req.session.userId;
+  const [likesCount, myLike] = await Promise.all([
+    VlogLike.countDocuments({ vlogId: id }),
+    userId ? VlogLike.exists({ vlogId: id, userId }) : null,
+  ]);
+
   const { tagIds: tags = [], ...details } = vlog;
-  res.json({ ...details, tags });
+  res
+    .set("Cache-Control", "no-store")
+    .json({ ...details, tags, likesCount, likedByMe: Boolean(myLike) });
 });

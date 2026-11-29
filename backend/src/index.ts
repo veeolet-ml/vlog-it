@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { User } from "./models/User.ts";
 import { Tag } from "./models/Tag.ts";
 import { Vlog } from "./models/Vlog.ts";
+import { VlogLike } from "./models/VlogLike.ts";
 import { mkdir } from "node:fs/promises";
 import { authRouter } from "./routes/auth.ts";
 import { tagsRouter } from "./routes/tags.ts";
@@ -68,7 +69,7 @@ try {
   app.use("/api/auth", authRouter);
   app.use("/api/vlogs", vlogsRouter);
 
-  await Promise.all([User.init(), Tag.init(), Vlog.init()]);
+  await Promise.all([User.init(), Tag.init(), Vlog.init(), VlogLike.init()]);
 
   for (const tag of [
     { name: "IT", slug: "it" },
