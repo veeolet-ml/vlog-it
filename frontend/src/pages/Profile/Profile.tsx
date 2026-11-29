@@ -2,6 +2,7 @@ import { useAuth } from "../../hooks/auth.ts";
 import { FaFilter } from "react-icons/fa";
 import { useState, useEffect } from "react";
 import PostVlogModal, { type PostedVlog } from "../../components/PostVlogModal/PostVlogModal.tsx";
+import VlogViewerModal from "../../components/VlogViewerModal/VlogViewerModal.tsx";
 
 const Profile = () => {
   const { user } = useAuth();
@@ -10,6 +11,7 @@ const Profile = () => {
   const [vlogs, setVlogs] = useState<PostedVlog[]>([]);
 
   const [vlogStatus, setVlogStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [selectedVlogId, setSelectedVlogId] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -53,6 +55,15 @@ const Profile = () => {
           }}
         />
       )}
+
+      {selectedVlogId && (
+        <VlogViewerModal
+          key={selectedVlogId}
+          vlogId={selectedVlogId}
+          onClose={() => setSelectedVlogId(null)}
+        />
+      )}
+
       <section className="w-full max-w-4xl self-start rounded-xl bg-blue-700 p-6 text-white">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
@@ -121,25 +132,26 @@ const Profile = () => {
             <ul className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {vlogs.map((vlog) => (
                 <li key={vlog._id} className="min-w-0">
-                  {vlog.videoUrl ? (
-                    <video
-                      src={vlog.videoUrl}
-                      poster={vlog.thumbnailUrl}
-                      controls
-                      playsInline
-                      preload="none"
-                      aria-label={vlog.title}
-                      className="aspect-video w-full rounded-lg bg-black object-contain shadow-md"
-                    />
-                  ) : vlog.thumbnailUrl ? (
-                    <img
-                      src={vlog.thumbnailUrl}
-                      alt=""
-                      className="aspect-video w-full rounded-lg object-cover shadow-md"
-                    />
-                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedVlogId(vlog._id)}
+                    className="block w-full cursor-pointer text-left"
+                  >
+                    {vlog.thumbnailUrl ? (
+                      <img
+                        src={vlog.thumbnailUrl}
+                        alt=""
+                        loading="lazy"
+                        className="aspect-video w-full rounded-lg object-cover shadow-md"
+                      />
+                    ) : (
+                      <span className="grid aspect-video place-items-center rounded-lg bg-blue-500">
+                        Open vlog
+                      </span>
+                    )}
 
-                  <h3 className="mt-2 wrap-anywhere font-medium">{vlog.title}</h3>
+                    <span className="mt-2 block wrap-anywhere font-medium">{vlog.title}</span>
+                  </button>
                 </li>
               ))}
             </ul>
