@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import VlogCard from "../../components/VlogCard/VlogCard.tsx";
 import VlogViewerModal from "../../components/VlogViewerModal/VlogViewerModal.tsx";
 import { useAuth } from "../../hooks/auth.ts";
@@ -15,7 +15,13 @@ type FeedVlog = {
 const VlogsPage = () => {
   const { user } = useAuth();
   const [search, setSearch] = useState("");
-  const query = search.trim();
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQuery(search.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
   const feedUrl = query ? `/api/vlogs?${new URLSearchParams({ q: query })}` : "/api/vlogs";
   const { items: vlogs, status: feedStatus } = useList<FeedVlog>(feedUrl, user?._id);
   const { items: leaderboard, status: leaderboardStatus } = useList<FeedVlog>(
@@ -40,34 +46,37 @@ const VlogsPage = () => {
 
         <section className="rounded-xl bg-blue-700 p-4 md:order-first">
           <h1 className="text-center text-lg font-semibold">Vloguri IT</h1>
-          {feedStatus === "loading" && <p className="mt-4 text-sm">Loading vlogs…</p>}
-          {feedStatus === "error" && (
+          {feedStatus === "loading" && vlogs.length === 0 && (
+            <p className="mt-4 text-sm">Loading vlogs…</p>
+          )}
+          {feedStatus === "error" && vlogs.length === 0 && (
             <p role="alert" className="mt-4 text-sm">
               Could not load vlogs.
             </p>
           )}
-          {feedStatus === "ready" &&
-            (vlogs.length === 0 ? (
-              <p className="mt-4 text-sm">
-                {query ? "No vlogs match your search." : "No vlogs yet."}
-              </p>
-            ) : (
-              <ul className="mt-4 grid gap-4 xl:grid-cols-2">
-                {vlogs.map((vlog) => (
-                  <li key={vlog._id} className="min-w-0">
-                    <VlogCard
-                      title={vlog.title}
-                      thumbnailUrl={vlog.thumbnailUrl}
-                      onOpen={() => setSelectedVlogId(vlog._id)}
-                    >
-                      <p className="text-sm">
-                        {vlog.likesCount} {vlog.likesCount !== 1 ? "likes" : "like"}
-                      </p>
-                    </VlogCard>
-                  </li>
-                ))}
-              </ul>
-            ))}
+          {feedStatus === "ready" && vlogs.length === 0 && (
+            <p className="mt-4 text-sm">
+              {query ? "No vlogs match your search." : "No vlogs yet."}
+            </p>
+          )}
+
+          {vlogs.length > 0 && (
+            <ul className="mt-4 grid gap-4 xl:grid-cols-2">
+              {vlogs.map((vlog) => (
+                <li key={vlog._id} className="min-w-0">
+                  <VlogCard
+                    title={vlog.title}
+                    thumbnailUrl={vlog.thumbnailUrl}
+                    onOpen={() => setSelectedVlogId(vlog._id)}
+                  >
+                    <p className="text-sm">
+                      {vlog.likesCount} {vlog.likesCount !== 1 ? "likes" : "like"}
+                    </p>
+                  </VlogCard>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section className="order-first rounded-xl bg-sky-900 p-4 md:order-0">

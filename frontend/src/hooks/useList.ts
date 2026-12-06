@@ -38,5 +38,8 @@ export const useList = <T>(url: string, userId?: string): ListResult<T> => {
     return settled.result;
   }
 
-  return { items: [], status: "loading" };
+  return {
+    items: settled?.userId === userId ? (settled?.result.items ?? []) : [],
+    status: "loading",
+  };
 };
