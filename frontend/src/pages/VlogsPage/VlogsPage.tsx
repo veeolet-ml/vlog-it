@@ -5,12 +5,15 @@ import VlogFilters, { type Tag } from "../../components/VlogFilters/VlogFilters.
 import { useAuth } from "../../hooks/auth.ts";
 import { useList } from "../../hooks/useList.ts";
 import { FaSearch } from "react-icons/fa";
+import likeIcon from "../../assets/like.svg";
 
 type FeedVlog = {
   _id: string;
   title: string;
   thumbnailUrl?: string;
   likesCount: number;
+  tags: Tag[];
+  likedByMe: boolean;
 };
 
 const VlogsPage = () => {
@@ -31,11 +34,16 @@ const VlogsPage = () => {
   }
 
   const feedUrl = params.size > 0 ? `/api/vlogs?${params}` : "/api/vlogs";
-  const { items: vlogs, status: feedStatus } = useList<FeedVlog>(feedUrl, user?._id);
-  const { items: leaderboard, status: leaderboardStatus } = useList<FeedVlog>(
-    "/api/vlogs/leaderboard",
-    user?._id,
-  );
+  const {
+    items: vlogs,
+    status: feedStatus,
+    updateAndRefresh: updateFeed,
+  } = useList<FeedVlog>(feedUrl, user?._id);
+  const {
+    items: leaderboard,
+    status: leaderboardStatus,
+    updateAndRefresh: updateLeaderboard,
+  } = useList<FeedVlog>("/api/vlogs/leaderboard", user?._id);
   const [selectedVlogId, setSelectedVlogId] = useState<string | null>(null);
 
   return (
@@ -79,10 +87,29 @@ const VlogsPage = () => {
                     title={vlog.title}
                     thumbnailUrl={vlog.thumbnailUrl}
                     onOpen={() => setSelectedVlogId(vlog._id)}
+                    titleAside={
+                      <span className="inline-flex items-center gap-1 text-sm">
+                        <img
+                          src={likeIcon}
+                          alt=""
+                          className={`size-4 ${vlog.likedByMe ? "" : "grayscale"}`}
+                        />
+                        {vlog.likesCount}
+                        <span className="sr-only">
+                          {vlog.likesCount === 1 ? " like" : " likes"}
+                        </span>
+                      </span>
+                    }
                   >
-                    <p className="text-sm">
-                      {vlog.likesCount} {vlog.likesCount !== 1 ? "likes" : "like"}
-                    </p>
+                    {vlog.tags.length > 0 && (
+                      <ul aria-label="Tags" className="mt-2 flex flex-wrap gap-1 text-xs">
+                        {vlog.tags.map((tag) => (
+                          <li key={tag._id} className="rounded-full bg-slate-600 px-2 py-0.5">
+                            {tag.name}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </VlogCard>
                 </li>
               ))}
@@ -92,8 +119,8 @@ const VlogsPage = () => {
 
         <section className="order-first rounded-xl bg-sky-900 p-4 md:order-0">
           <h2 className="text-center text-lg font-semibold">Most Liked</h2>
-          {leaderboardStatus === "loading" && (
-            <p className="mt-4 text-sm">Loading most liked vlogs...</p>
+          {leaderboardStatus === "loading" && leaderboard.length === 0 && (
+            <p className="mt-4 text-sm">Loading most liked vlogs…</p>
           )}
 
           {leaderboardStatus === "error" && (
@@ -102,26 +129,46 @@ const VlogsPage = () => {
             </p>
           )}
 
-          {leaderboardStatus === "ready" &&
-            (leaderboard.length === 0 ? (
-              <p className="mt-4 text-sm">No vlogs yet.</p>
-            ) : (
-              <ul className="mt-4 grid grid-cols-1 gap-4">
-                {leaderboard.map((vlog) => (
-                  <li key={vlog._id} className="min-w-0">
-                    <VlogCard
-                      title={vlog.title}
-                      thumbnailUrl={vlog.thumbnailUrl}
-                      onOpen={() => setSelectedVlogId(vlog._id)}
-                    >
-                      <p className="text-sm">
-                        {vlog.likesCount} {vlog.likesCount === 1 ? "like" : "likes"}
-                      </p>
-                    </VlogCard>
-                  </li>
-                ))}
-              </ul>
-            ))}
+          {leaderboardStatus === "ready" && leaderboard.length === 0 && (
+            <p className="mt-4 text-sm">No vlogs yet.</p>
+          )}
+
+          {leaderboard.length > 0 && (
+            <ul className="mt-4 grid grid-cols-1 gap-4">
+              {leaderboard.map((vlog) => (
+                <li key={vlog._id} className="min-w-0">
+                  <VlogCard
+                    title={vlog.title}
+                    thumbnailUrl={vlog.thumbnailUrl}
+                    onOpen={() => setSelectedVlogId(vlog._id)}
+                    titleAside={
+                      <span className="inline-flex items-center gap-1 text-sm">
+                        <img
+                          src={likeIcon}
+                          alt=""
+                          className={`size-4 ${vlog.likedByMe ? "" : "grayscale"}`}
+                        />
+                        {vlog.likesCount}
+                        <span className="sr-only">
+                          {vlog.likesCount === 1 ? " like" : " likes"}
+                        </span>
+                      </span>
+                    }
+                  >
+                    {vlog.tags.length > 0 && (
+                      <ul aria-label="Tags" className="mt-2 flex flex-wrap gap-1 text-xs">
+                        {vlog.tags.map((tag) => (
+                          <li key={tag._id} className="rounded-full bg-slate-600 px-2 py-0.5">
+                            {tag.name}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </VlogCard>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
 
@@ -130,6 +177,13 @@ const VlogsPage = () => {
           key={selectedVlogId}
           vlogId={selectedVlogId}
           onClose={() => setSelectedVlogId(null)}
+          onLikeChange={(vlogId, like) => {
+            const update = (items: FeedVlog[]) =>
+              items.map((vlog) => (vlog._id === vlogId ? { ...vlog, ...like } : vlog));
+
+            updateFeed(update);
+            updateLeaderboard(update);
+          }}
         />
       )}
     </>

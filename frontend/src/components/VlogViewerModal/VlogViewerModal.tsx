@@ -15,9 +15,10 @@ type VlogDetails = PostedVlog & LikeState;
 type VlogViewerModalProps = {
   vlogId: string;
   onClose: () => void;
+  onLikeChange?: (vlogId: string, like: LikeState) => void;
 };
 
-const VlogViewerModal = ({ vlogId, onClose }: VlogViewerModalProps) => {
+const VlogViewerModal = ({ vlogId, onClose, onLikeChange }: VlogViewerModalProps) => {
   const { user, status } = useAuth();
 
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -69,6 +70,7 @@ const VlogViewerModal = ({ vlogId, onClose }: VlogViewerModalProps) => {
 
       const result: LikeState = await response.json();
       setVlog((current) => (current ? { ...current, ...result } : current));
+      onLikeChange?.(vlog._id, result);
     } catch {
       setLikeError("Could not update your like.");
     } finally {
