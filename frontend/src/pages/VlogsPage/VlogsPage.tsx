@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import VlogCard from "../../components/VlogCard/VlogCard.tsx";
 import VlogViewerModal from "../../components/VlogViewerModal/VlogViewerModal.tsx";
 import VlogFilters, { type Tag } from "../../components/VlogFilters/VlogFilters.tsx";
 import { useAuth } from "../../hooks/auth.ts";
 import { useList } from "../../hooks/useList.ts";
 import { FaSearch } from "react-icons/fa";
+import { toggleVlogLike, type LikeState } from "../../api/vlogLikes.ts";
 import likeIcon from "../../assets/like.svg";
 
 type FeedVlog = {
@@ -17,10 +19,27 @@ type FeedVlog = {
 };
 
 const VlogsPage = () => {
-  const { user } = useAuth();
+  const { user, status } = useAuth();
+  const [isCardLikePending, setIsCardLikePending] = useState(false);
+  const [cardLikeError, setCardLikeError] = useState("");
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [selectedTags, setSelectedTags] = useState<Tag[]>([]);
+
+  const voteFromCard = async (vlog: FeedVlog) => {
+    if (!user || isCardLikePending) return;
+
+    setIsCardLikePending(true);
+    setCardLikeError("");
+    try {
+      const like = await toggleVlogLike(vlog._id, vlog.likedByMe);
+      handleLikeChange(vlog._id, like);
+    } catch {
+      setCardLikeError("Could not update your like.");
+    } finally {
+      setIsCardLikePending(false);
+    }
+  };
 
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(search.trim()), 250);
@@ -46,6 +65,53 @@ const VlogsPage = () => {
   } = useList<FeedVlog>("/api/vlogs/leaderboard", user?._id);
   const [selectedVlogId, setSelectedVlogId] = useState<string | null>(null);
 
+  const handleLikeChange = (vlogId: string, like: LikeState) => {
+    const update = (items: FeedVlog[]) =>
+      items.map((vlog) => (vlog._id === vlogId ? { ...vlog, ...like } : vlog));
+
+    updateFeed(update);
+    updateLeaderboard(update);
+  };
+
+  const renderLikeControl = (vlog: FeedVlog) => {
+    const countLabel = `${vlog.likesCount} ${vlog.likesCount === 1 ? "like" : "likes"}`;
+    const count = (
+      <span className="inline-flex items-center gap-1 text-sm">
+        <img src={likeIcon} alt="" className={`size-4 ${vlog.likedByMe ? "" : "grayscale"}`} />
+        {vlog.likesCount}
+        <span className="sr-only">{vlog.likesCount === 1 ? " like" : " likes"}</span>
+      </span>
+    );
+
+    if (user) {
+      return (
+        <button
+          type="button"
+          aria-label={`Like ${vlog.title}, ${countLabel}`}
+          aria-pressed={vlog.likedByMe}
+          disabled={isCardLikePending}
+          onClick={() => voteFromCard(vlog)}
+          className="inline-flex rounded-md hover:bg-white/10 disabled:opacity-60"
+        >
+          {count}
+        </button>
+      );
+    }
+
+    if (status === "loading") return count;
+
+    return (
+      <Link
+        to="/login"
+        aria-label={`Sign in to like ${vlog.title}, ${countLabel}`}
+        className="inline-flex items-center gap-1"
+      >
+        {count}
+        <span className="text-xs underline">Sign in</span>
+      </Link>
+    );
+  };
+
   return (
     <>
       <div className="grid w-full max-w-6xl self-start items-start gap-4 text-white md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -59,6 +125,15 @@ const VlogsPage = () => {
           />
           <FaSearch className="size-4 shrink-0" />
         </label>
+
+        {cardLikeError && (
+          <p
+            role="alert"
+            className="order-first col-span-full rounded-lg bg-red-800 px-3 py-2 text-sm"
+          >
+            {cardLikeError}
+          </p>
+        )}
 
         <section className="rounded-xl bg-blue-700 p-4 md:order-first">
           <h1 className="text-center text-lg font-semibold">Vloguri IT</h1>
@@ -87,19 +162,7 @@ const VlogsPage = () => {
                     title={vlog.title}
                     thumbnailUrl={vlog.thumbnailUrl}
                     onOpen={() => setSelectedVlogId(vlog._id)}
-                    titleAside={
-                      <span className="inline-flex items-center gap-1 text-sm">
-                        <img
-                          src={likeIcon}
-                          alt=""
-                          className={`size-4 ${vlog.likedByMe ? "" : "grayscale"}`}
-                        />
-                        {vlog.likesCount}
-                        <span className="sr-only">
-                          {vlog.likesCount === 1 ? " like" : " likes"}
-                        </span>
-                      </span>
-                    }
+                    titleAside={renderLikeControl(vlog)}
                   >
                     {vlog.tags.length > 0 && (
                       <ul aria-label="Tags" className="mt-2 flex flex-wrap gap-1 text-xs">
@@ -141,19 +204,7 @@ const VlogsPage = () => {
                     title={vlog.title}
                     thumbnailUrl={vlog.thumbnailUrl}
                     onOpen={() => setSelectedVlogId(vlog._id)}
-                    titleAside={
-                      <span className="inline-flex items-center gap-1 text-sm">
-                        <img
-                          src={likeIcon}
-                          alt=""
-                          className={`size-4 ${vlog.likedByMe ? "" : "grayscale"}`}
-                        />
-                        {vlog.likesCount}
-                        <span className="sr-only">
-                          {vlog.likesCount === 1 ? " like" : " likes"}
-                        </span>
-                      </span>
-                    }
+                    titleAside={renderLikeControl(vlog)}
                   >
                     {vlog.tags.length > 0 && (
                       <ul aria-label="Tags" className="mt-2 flex flex-wrap gap-1 text-xs">
@@ -177,13 +228,7 @@ const VlogsPage = () => {
           key={selectedVlogId}
           vlogId={selectedVlogId}
           onClose={() => setSelectedVlogId(null)}
-          onLikeChange={(vlogId, like) => {
-            const update = (items: FeedVlog[]) =>
-              items.map((vlog) => (vlog._id === vlogId ? { ...vlog, ...like } : vlog));
-
-            updateFeed(update);
-            updateLeaderboard(update);
-          }}
+          onLikeChange={handleLikeChange}
         />
       )}
     </>

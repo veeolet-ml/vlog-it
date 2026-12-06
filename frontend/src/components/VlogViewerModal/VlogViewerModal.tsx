@@ -4,11 +4,7 @@ import { type PostedVlog } from "../PostVlogModal/PostVlogModal";
 import { IoIosClose } from "react-icons/io";
 import likeIcon from "../../assets/like.svg";
 import { useAuth } from "../../hooks/auth";
-
-type LikeState = {
-  likesCount: number;
-  likedByMe: boolean;
-};
+import { toggleVlogLike, type LikeState } from "../../api/vlogLikes";
 
 type VlogDetails = PostedVlog & LikeState;
 
@@ -62,13 +58,8 @@ const VlogViewerModal = ({ vlogId, onClose, onLikeChange }: VlogViewerModalProps
     setLikeError("");
 
     try {
-      const response = await fetch(`/api/vlogs/${vlog._id}/like`, {
-        method: vlog.likedByMe ? "DELETE" : "PUT",
-      });
+      const result = await toggleVlogLike(vlog._id, vlog.likedByMe);
 
-      if (!response.ok) throw new Error("Could not update your like.");
-
-      const result: LikeState = await response.json();
       setVlog((current) => (current ? { ...current, ...result } : current));
       onLikeChange?.(vlog._id, result);
     } catch {
