@@ -3,6 +3,7 @@ import VlogCard from "../../components/VlogCard/VlogCard.tsx";
 import VlogViewerModal from "../../components/VlogViewerModal/VlogViewerModal.tsx";
 import { useAuth } from "../../hooks/auth.ts";
 import { useList } from "../../hooks/useList.ts";
+import { FaSearch } from "react-icons/fa";
 
 type FeedVlog = {
   _id: string;
@@ -13,7 +14,10 @@ type FeedVlog = {
 
 const VlogsPage = () => {
   const { user } = useAuth();
-  const { items: vlogs, status: feedStatus } = useList<FeedVlog>("/api/vlogs", user?._id);
+  const [search, setSearch] = useState("");
+  const query = search.trim();
+  const feedUrl = query ? `/api/vlogs?${new URLSearchParams({ q: query })}` : "/api/vlogs";
+  const { items: vlogs, status: feedStatus } = useList<FeedVlog>(feedUrl, user?._id);
   const { items: leaderboard, status: leaderboardStatus } = useList<FeedVlog>(
     "/api/vlogs/leaderboard",
     user?._id,
@@ -23,6 +27,17 @@ const VlogsPage = () => {
   return (
     <>
       <div className="grid w-full max-w-6xl self-start items-start gap-4 text-white md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <label className="order-first col-span-full flex w-full max-w-sm items-center gap-2 justify-self-center rounded-full border border-slate-400 bg-slate-200 px-4 py-2 text-slate-900 focus-within:ring-2 focus-within:ring-blue-700">
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.currentTarget.value)}
+            placeholder="Search"
+            className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+          />
+          <FaSearch className="size-4 shrink-0" />
+        </label>
+
         <section className="rounded-xl bg-blue-700 p-4 md:order-first">
           <h1 className="text-center text-lg font-semibold">Vloguri IT</h1>
           {feedStatus === "loading" && <p className="mt-4 text-sm">Loading vlogs…</p>}
@@ -33,7 +48,9 @@ const VlogsPage = () => {
           )}
           {feedStatus === "ready" &&
             (vlogs.length === 0 ? (
-              <p className="mt-4 text-sm">No vlogs yet.</p>
+              <p className="mt-4 text-sm">
+                {query ? "No vlogs match your search." : "No vlogs yet."}
+              </p>
             ) : (
               <ul className="mt-4 grid gap-4 xl:grid-cols-2">
                 {vlogs.map((vlog) => (
