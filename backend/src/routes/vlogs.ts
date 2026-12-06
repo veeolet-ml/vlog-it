@@ -8,7 +8,7 @@ import { z } from "zod";
 import { Vlog } from "../models/Vlog.ts";
 import { Tag } from "../models/Tag.ts";
 import { VlogLike } from "../models/VlogLike.ts";
-import { isObjectIdOrHexString, type Types } from "mongoose";
+import { isObjectIdOrHexString, Types } from "mongoose";
 
 type VlogTag = {
   _id: Types.ObjectId;
@@ -70,6 +70,71 @@ const changeLike: RequestHandler<{ id: string }> = async (req, res) => {
 };
 
 vlogsRouter.route("/:id/like").put(changeLike).delete(changeLike);
+
+vlogsRouter.get("/", async (req, res) => {
+  const { q, tagIds } = req.query;
+
+  if (
+    (q !== undefined && typeof q !== "string") ||
+    (tagIds !== undefined && typeof tagIds !== "string")
+  ) {
+    res.status(400).json({ message: "Invalid feed filters." });
+    return;
+  }
+
+  const selectedTags = tagIds?.trim()
+    ? [...new Set(tagIds.split(",").map((id) => id.trim().toLowerCase()))]
+    : [];
+
+  if (selectedTags.some((id) => !isObjectIdOrHexString(id))) {
+    res.status(400).json({ message: "Invalid tag ID." });
+    return;
+  }
+
+  const filter: { title?: RegExp; tagIds?: { $in: Types.ObjectId[] } } = {};
+  const search = q?.trim();
+
+  if (search) {
+    filter.title = new RegExp(RegExp.escape(search), "i");
+  }
+
+  if (selectedTags.length > 0) {
+    filter.tagIds = { $in: selectedTags.map((id) => new Types.ObjectId(id)) };
+  }
+
+  const vlogs = await Vlog.find(filter)
+    .select("_id title thumbnailUrl tagIds")
+    .sort({ createdAt: -1, _id: -1 })
+    .populate<{ tagIds: VlogTag[] }>("tagIds", "name slug")
+    .lean();
+
+  const likes = await VlogLike.find({
+    vlogId: { $in: vlogs.map((vlog) => vlog._id) },
+  })
+    .select("vlogId userId -_id")
+    .lean();
+
+  const userId = req.session.userId;
+  const likesByVlog = new Map<string, number>();
+  const likedByMe = new Set<string>();
+
+  for (const like of likes) {
+    const id = like.vlogId.toString();
+    likesByVlog.set(id, (likesByVlog.get(id) ?? 0) + 1);
+    if (like.userId.toString() === userId) likedByMe.add(id);
+  }
+
+  res.set("Cache-Control", "no-store").json(
+    vlogs.map((vlog) => ({
+      _id: vlog._id,
+      title: vlog.title,
+      thumbnailUrl: vlog.thumbnailUrl,
+      tags: vlog.tagIds ?? [],
+      likesCount: likesByVlog.get(vlog._id.toString()) ?? 0,
+      likedByMe: likedByMe.has(vlog._id.toString()),
+    })),
+  );
+});
 
 vlogsRouter.get("/mine", async (req, res) => {
   const authorId = req.session.userId;
@@ -228,6 +293,60 @@ vlogsRouter.post("/", async (req, res) => {
   } finally {
     await Promise.allSettled([...cleanupPaths].map((path) => rm(path, { force: true })));
   }
+});
+
+vlogsRouter.get("/leaderboard", async (req, res) => {
+  const ranked = await Vlog.aggregate<{
+    _id: Types.ObjectId;
+    title: string;
+    thumbnailUrl?: string;
+    tags: VlogTag[];
+    likesCount: number;
+  }>([
+    {
+      $lookup: {
+        from: VlogLike.collection.name,
+        localField: "_id",
+        foreignField: "vlogId",
+        pipeline: [{ $count: "count" }],
+        as: "likeTotals",
+      },
+    },
+    {
+      $set: {
+        likesCount: {
+          $ifNull: [{ $arrayElemAt: ["$likeTotals.count", 0] }, 0],
+        },
+      },
+    },
+    { $sort: { likesCount: -1, createdAt: -1, _id: -1 } },
+    { $limit: 3 },
+    {
+      $lookup: {
+        from: Tag.collection.name,
+        localField: "tagIds",
+        foreignField: "_id",
+        as: "tags",
+      },
+    },
+    { $project: { title: 1, thumbnailUrl: 1, tags: 1, likesCount: 1 } },
+  ]);
+
+  const userId = req.session.userId;
+  const myLikes = userId
+    ? await VlogLike.distinct("vlogId", {
+        userId,
+        vlogId: { $in: ranked.map((vlog) => vlog._id) },
+      })
+    : [];
+  const likedIds = new Set(myLikes.map(String));
+
+  res.set("Cache-Control", "no-store").json(
+    ranked.map((vlog) => ({
+      ...vlog,
+      likedByMe: likedIds.has(vlog._id.toString()),
+    })),
+  );
 });
 
 vlogsRouter.get("/:id", async (req, res) => {
