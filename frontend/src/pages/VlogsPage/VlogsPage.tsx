@@ -14,6 +14,10 @@ type FeedVlog = {
 const VlogsPage = () => {
   const { user } = useAuth();
   const { items: vlogs, status: feedStatus } = useList<FeedVlog>("/api/vlogs", user?._id);
+  const { items: leaderboard, status: leaderboardStatus } = useList<FeedVlog>(
+    "/api/vlogs/leaderboard",
+    user?._id,
+  );
   const [selectedVlogId, setSelectedVlogId] = useState<string | null>(null);
 
   return (
@@ -51,6 +55,36 @@ const VlogsPage = () => {
 
         <section className="order-first rounded-xl bg-sky-900 p-4 md:order-0">
           <h2 className="text-center text-lg font-semibold">Most Liked</h2>
+          {leaderboardStatus === "loading" && (
+            <p className="mt-4 text-sm">Loading most liked vlogs...</p>
+          )}
+
+          {leaderboardStatus === "error" && (
+            <p role="alert" className="mt-4 text-sm">
+              Could not load most liked vlogs.
+            </p>
+          )}
+
+          {leaderboardStatus === "ready" &&
+            (leaderboard.length === 0 ? (
+              <p className="mt-4 text-sm">No vlogs yet.</p>
+            ) : (
+              <ul className="mt-4 grid grid-cols-1 gap-4">
+                {leaderboard.map((vlog) => (
+                  <li key={vlog._id} className="min-w-0">
+                    <VlogCard
+                      title={vlog.title}
+                      thumbnailUrl={vlog.thumbnailUrl}
+                      onOpen={() => setSelectedVlogId(vlog._id)}
+                    >
+                      <p className="text-sm">
+                        {vlog.likesCount} {vlog.likesCount === 1 ? "like" : "likes"}
+                      </p>
+                    </VlogCard>
+                  </li>
+                ))}
+              </ul>
+            ))}
         </section>
       </div>
 
