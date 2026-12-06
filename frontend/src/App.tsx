@@ -7,6 +7,7 @@ import Homepage from "./pages/Homepage/Homepage";
 import { useAuth } from "./hooks/auth";
 import Profile from "./pages/Profile/Profile";
 import Footer from "./components/Footer/Footer";
+import VlogsPage from "./pages/VlogsPage/VlogsPage";
 
 const RequireAuth = () => {
   const { user, status } = useAuth();
@@ -36,6 +37,7 @@ function App() {
             <Route path="register" element={<SignUp />} />
             <Route path="login" element={<Login />} />
             <Route path="login/forgot-password" element={<ForgotPassword />} />
+            <Route path="vlogs" element={<VlogsPage />} />
             <Route element={<RequireAuth />}>
               <Route path="profile" element={<Profile />} />
             </Route>

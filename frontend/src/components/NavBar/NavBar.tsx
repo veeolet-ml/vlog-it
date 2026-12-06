@@ -1,7 +1,7 @@
 import vlogSvg from "../../assets/vlog.svg";
 import logoSvg from "../../assets/logo.svg";
 import { useState } from "react";
-import { Link, NavLink } from "react-router";
+import { NavLink } from "react-router";
 import { useAuth } from "../../hooks/auth";
 
 const navLinkClass = (isActive: boolean) =>
@@ -53,9 +53,13 @@ const NavBar = () => {
       <div
         className={`${open ? "flex" : "hidden"} absolute bg-blue-700 right-6 top-full z-20 min-w-36 gap-4 rounded-b-xl flex-col p-4 text-left shadow-md md:static md:flex md:flex-row md:items-center md:bg-transparent md:p-0 md:shadow-none`}
       >
-        <Link to="#" className={navLinkClass(false)}>
+        <NavLink
+          to="/vlogs"
+          className={({ isActive }) => navLinkClass(isActive)}
+          onClick={() => setOpen(false)}
+        >
           Search
-        </Link>
+        </NavLink>
 
         {status === "ready" &&
           (user ? (

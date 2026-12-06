@@ -1,0 +1,68 @@
+import { useState } from "react";
+import VlogCard from "../../components/VlogCard/VlogCard.tsx";
+import VlogViewerModal from "../../components/VlogViewerModal/VlogViewerModal.tsx";
+import { useAuth } from "../../hooks/auth.ts";
+import { useList } from "../../hooks/useList.ts";
+
+type FeedVlog = {
+  _id: string;
+  title: string;
+  thumbnailUrl?: string;
+  likesCount: number;
+};
+
+const VlogsPage = () => {
+  const { user } = useAuth();
+  const { items: vlogs, status: feedStatus } = useList<FeedVlog>("/api/vlogs", user?._id);
+  const [selectedVlogId, setSelectedVlogId] = useState<string | null>(null);
+
+  return (
+    <>
+      <div className="grid w-full max-w-6xl self-start items-start gap-4 text-white md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <section className="rounded-xl bg-blue-700 p-4 md:order-first">
+          <h1 className="text-center text-lg font-semibold">Vloguri IT</h1>
+          {feedStatus === "loading" && <p className="mt-4 text-sm">Loading vlogs…</p>}
+          {feedStatus === "error" && (
+            <p role="alert" className="mt-4 text-sm">
+              Could not load vlogs.
+            </p>
+          )}
+          {feedStatus === "ready" &&
+            (vlogs.length === 0 ? (
+              <p className="mt-4 text-sm">No vlogs yet.</p>
+            ) : (
+              <ul className="mt-4 grid gap-4 xl:grid-cols-2">
+                {vlogs.map((vlog) => (
+                  <li key={vlog._id} className="min-w-0">
+                    <VlogCard
+                      title={vlog.title}
+                      thumbnailUrl={vlog.thumbnailUrl}
+                      onOpen={() => setSelectedVlogId(vlog._id)}
+                    >
+                      <p className="text-sm">
+                        {vlog.likesCount} {vlog.likesCount !== 1 ? "likes" : "like"}
+                      </p>
+                    </VlogCard>
+                  </li>
+                ))}
+              </ul>
+            ))}
+        </section>
+
+        <section className="order-first rounded-xl bg-sky-900 p-4 md:order-0">
+          <h2 className="text-center text-lg font-semibold">Most Liked</h2>
+        </section>
+      </div>
+
+      {selectedVlogId && (
+        <VlogViewerModal
+          key={selectedVlogId}
+          vlogId={selectedVlogId}
+          onClose={() => setSelectedVlogId(null)}
+        />
+      )}
+    </>
+  );
+};
+
+export default VlogsPage;
