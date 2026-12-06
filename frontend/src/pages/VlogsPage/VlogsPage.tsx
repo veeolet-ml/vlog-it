@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import VlogCard from "../../components/VlogCard/VlogCard.tsx";
 import VlogViewerModal from "../../components/VlogViewerModal/VlogViewerModal.tsx";
+import VlogFilters from "../../components/VlogFilters/VlogFilters.tsx";
 import { useAuth } from "../../hooks/auth.ts";
 import { useList } from "../../hooks/useList.ts";
 import { FaSearch } from "react-icons/fa";
@@ -46,6 +47,9 @@ const VlogsPage = () => {
 
         <section className="rounded-xl bg-blue-700 p-4 md:order-first">
           <h1 className="text-center text-lg font-semibold">Vloguri IT</h1>
+          <div className="mt-2 flex justify-end">
+            <VlogFilters />
+          </div>
           {feedStatus === "loading" && vlogs.length === 0 && (
             <p className="mt-4 text-sm">Loading vlogs…</p>
           )}
