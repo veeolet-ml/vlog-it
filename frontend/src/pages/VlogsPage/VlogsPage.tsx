@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import VlogCard from "../../components/VlogCard/VlogCard.tsx";
 import VlogViewerModal from "../../components/VlogViewerModal/VlogViewerModal.tsx";
 import VlogFilters, { type Tag } from "../../components/VlogFilters/VlogFilters.tsx";
+import VlogCards from "../../components/VlogCards/VlogCards.tsx";
 import { useAuth } from "../../hooks/auth.ts";
 import { useList } from "../../hooks/useList.ts";
 import { FaSearch } from "react-icons/fa";
@@ -155,28 +156,29 @@ const VlogsPage = () => {
           )}
 
           {vlogs.length > 0 && (
-            <ul className="mt-4 grid gap-4 xl:grid-cols-2">
-              {vlogs.map((vlog) => (
-                <li key={vlog._id} className="min-w-0">
-                  <VlogCard
-                    title={vlog.title}
-                    thumbnailUrl={vlog.thumbnailUrl}
-                    onOpen={() => setSelectedVlogId(vlog._id)}
-                    titleAside={renderLikeControl(vlog)}
-                  >
-                    {vlog.tags.length > 0 && (
-                      <ul aria-label="Tags" className="mt-2 flex flex-wrap gap-1 text-xs">
-                        {vlog.tags.map((tag) => (
-                          <li key={tag._id} className="rounded-full bg-slate-600 px-2 py-0.5">
-                            {tag.name}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </VlogCard>
-                </li>
-              ))}
-            </ul>
+            <VlogCards
+              key={feedUrl}
+              items={vlogs}
+              gridClassName="xl:grid-cols-2"
+              renderCard={(vlog) => (
+                <VlogCard
+                  title={vlog.title}
+                  thumbnailUrl={vlog.thumbnailUrl}
+                  onOpen={() => setSelectedVlogId(vlog._id)}
+                  titleAside={renderLikeControl(vlog)}
+                >
+                  {vlog.tags.length > 0 && (
+                    <ul aria-label="Tags" className="mt-2 flex flex-wrap gap-1 text-xs">
+                      {vlog.tags.map((tag) => (
+                        <li key={tag._id} className="rounded-full bg-slate-600 px-2 py-0.5">
+                          {tag.name}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </VlogCard>
+              )}
+            />
           )}
         </section>
 
@@ -197,28 +199,27 @@ const VlogsPage = () => {
           )}
 
           {leaderboard.length > 0 && (
-            <ul className="mt-4 grid grid-cols-1 gap-4">
-              {leaderboard.map((vlog) => (
-                <li key={vlog._id} className="min-w-0">
-                  <VlogCard
-                    title={vlog.title}
-                    thumbnailUrl={vlog.thumbnailUrl}
-                    onOpen={() => setSelectedVlogId(vlog._id)}
-                    titleAside={renderLikeControl(vlog)}
-                  >
-                    {vlog.tags.length > 0 && (
-                      <ul aria-label="Tags" className="mt-2 flex flex-wrap gap-1 text-xs">
-                        {vlog.tags.map((tag) => (
-                          <li key={tag._id} className="rounded-full bg-slate-600 px-2 py-0.5">
-                            {tag.name}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </VlogCard>
-                </li>
-              ))}
-            </ul>
+            <VlogCards
+              items={leaderboard}
+              renderCard={(vlog) => (
+                <VlogCard
+                  title={vlog.title}
+                  thumbnailUrl={vlog.thumbnailUrl}
+                  onOpen={() => setSelectedVlogId(vlog._id)}
+                  titleAside={renderLikeControl(vlog)}
+                >
+                  {vlog.tags.length > 0 && (
+                    <ul aria-label="Tags" className="mt-2 flex flex-wrap gap-1 text-xs">
+                      {vlog.tags.map((tag) => (
+                        <li key={tag._id} className="rounded-full bg-slate-600 px-2 py-0.5">
+                          {tag.name}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </VlogCard>
+              )}
+            />
           )}
         </section>
       </div>
