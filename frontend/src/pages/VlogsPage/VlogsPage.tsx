@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import VlogCard from "../../components/VlogCard/VlogCard.tsx";
 import VlogViewerModal from "../../components/VlogViewerModal/VlogViewerModal.tsx";
-import VlogFilters from "../../components/VlogFilters/VlogFilters.tsx";
+import VlogFilters, { type Tag } from "../../components/VlogFilters/VlogFilters.tsx";
 import { useAuth } from "../../hooks/auth.ts";
 import { useList } from "../../hooks/useList.ts";
 import { FaSearch } from "react-icons/fa";
@@ -17,13 +17,20 @@ const VlogsPage = () => {
   const { user } = useAuth();
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
+  const [selectedTags, setSelectedTags] = useState<Tag[]>([]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(search.trim()), 250);
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  const feedUrl = query ? `/api/vlogs?${new URLSearchParams({ q: query })}` : "/api/vlogs";
+  const params = new URLSearchParams();
+  if (query) params.set("q", query);
+  if (selectedTags.length > 0) {
+    params.set("tagIds", selectedTags.map((tag) => tag._id).join(","));
+  }
+
+  const feedUrl = params.size > 0 ? `/api/vlogs?${params}` : "/api/vlogs";
   const { items: vlogs, status: feedStatus } = useList<FeedVlog>(feedUrl, user?._id);
   const { items: leaderboard, status: leaderboardStatus } = useList<FeedVlog>(
     "/api/vlogs/leaderboard",
@@ -48,7 +55,7 @@ const VlogsPage = () => {
         <section className="rounded-xl bg-blue-700 p-4 md:order-first">
           <h1 className="text-center text-lg font-semibold">Vloguri IT</h1>
           <div className="mt-2 flex justify-end">
-            <VlogFilters />
+            <VlogFilters selectedTags={selectedTags} onChange={setSelectedTags} />
           </div>
           {feedStatus === "loading" && vlogs.length === 0 && (
             <p className="mt-4 text-sm">Loading vlogs…</p>
@@ -60,7 +67,7 @@ const VlogsPage = () => {
           )}
           {feedStatus === "ready" && vlogs.length === 0 && (
             <p className="mt-4 text-sm">
-              {query ? "No vlogs match your search." : "No vlogs yet."}
+              {params.size > 0 ? "No vlogs match your search." : "No vlogs yet."}
             </p>
           )}
 

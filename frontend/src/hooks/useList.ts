@@ -5,7 +5,7 @@ type ListResult<T> = {
   status: "loading" | "ready" | "error";
 };
 
-export const useList = <T>(url: string, userId?: string): ListResult<T> => {
+export const useList = <T>(url: string | null, userId?: string): ListResult<T> => {
   const [settled, setSettled] = useState<{
     url: string;
     userId: string | undefined;
@@ -13,6 +13,8 @@ export const useList = <T>(url: string, userId?: string): ListResult<T> => {
   } | null>(null);
 
   useEffect(() => {
+    if (url === null) return;
+
     const controller = new AbortController();
 
     const load = async () => {
