@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { type PostedVlog } from "../PostVlogModal/PostVlogModal";
 import { IoIosClose } from "react-icons/io";
 import likeIcon from "../../assets/like.svg";
+import { useAuth } from "../../hooks/auth";
 
 type LikeState = {
   likesCount: number;
@@ -16,6 +18,8 @@ type VlogViewerModalProps = {
 };
 
 const VlogViewerModal = ({ vlogId, onClose }: VlogViewerModalProps) => {
+  const { user, status } = useAuth();
+
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [vlog, setVlog] = useState<VlogDetails | null>(null);
   const [isLiking, setIsLiking] = useState(false);
@@ -51,7 +55,7 @@ const VlogViewerModal = ({ vlogId, onClose }: VlogViewerModalProps) => {
   }, [vlogId]);
 
   const toggleLike = async () => {
-    if (!vlog || isLiking) return;
+    if (!user || !vlog || isLiking) return;
 
     setIsLiking(true);
     setLikeError("");
@@ -111,15 +115,34 @@ const VlogViewerModal = ({ vlogId, onClose }: VlogViewerModalProps) => {
 
           <div className="mt-3 flex items-start justify-between gap-4">
             <h2 className="min-w-0 wrap-anywhere text-2xl font-semibold">{vlog.title}</h2>
-            <button
-              type="button"
-              disabled={isLiking}
-              onClick={toggleLike}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1 font-semibold hover:bg-white/10 disabled:opacity-60"
-            >
-              <img src={likeIcon} className={`size-7 ${vlog.likedByMe ? "" : "grayscale"}`} />
-              <span>{vlog.likesCount}</span>
-            </button>
+            {user ? (
+              <button
+                type="button"
+                aria-label={`Like vlog, ${vlog.likesCount} likes`}
+                aria-pressed={vlog.likedByMe}
+                disabled={isLiking}
+                onClick={toggleLike}
+                className="inline-flex shrink-0 items-center gap-2 rounded-lg px-2 py-1 font-semibold hover:bg-white/10 disabled:opacity-60"
+              >
+                <img
+                  src={likeIcon}
+                  alt=""
+                  className={`size-7 ${vlog.likedByMe ? "" : "grayscale"}`}
+                />
+                <span>{vlog.likesCount}</span>
+              </button>
+            ) : (
+              <div className="shrink-0 text-right text-sm">
+                <p>
+                  {vlog.likesCount} {vlog.likesCount !== 1 ? "likes" : "like"}
+                </p>
+                {status !== "loading" && (
+                  <Link to="/login" className="underline">
+                    Sign in to like
+                  </Link>
+                )}
+              </div>
+            )}
           </div>
 
           {likeError && (
