@@ -3,6 +3,7 @@ import { FaFilter } from "react-icons/fa";
 import { useState, useEffect } from "react";
 import PostVlogModal, { type PostedVlog } from "../../components/PostVlogModal/PostVlogModal.tsx";
 import VlogViewerModal from "../../components/VlogViewerModal/VlogViewerModal.tsx";
+import VlogCard from "../../components/VlogCard/VlogCard.tsx";
 
 const Profile = () => {
   const { user } = useAuth();
@@ -132,26 +133,11 @@ const Profile = () => {
             <ul className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {vlogs.map((vlog) => (
                 <li key={vlog._id} className="min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedVlogId(vlog._id)}
-                    className="block w-full cursor-pointer text-left"
-                  >
-                    {vlog.thumbnailUrl ? (
-                      <img
-                        src={vlog.thumbnailUrl}
-                        alt=""
-                        loading="lazy"
-                        className="aspect-video w-full rounded-lg object-cover shadow-md"
-                      />
-                    ) : (
-                      <span className="grid aspect-video place-items-center rounded-lg bg-blue-500">
-                        Open vlog
-                      </span>
-                    )}
-
-                    <span className="mt-2 block wrap-anywhere font-medium">{vlog.title}</span>
-                  </button>
+                  <VlogCard
+                    title={vlog.title}
+                    thumbnailUrl={vlog.thumbnailUrl}
+                    onOpen={() => setSelectedVlogId(vlog._id)}
+                  />
                 </li>
               ))}
             </ul>
