@@ -83,7 +83,7 @@ try {
   await mkdir(mediaDir, { recursive: true });
 
   app.listen(port, () => {
-    console.log(`Connected to MongoDB. Example app listening on port ${port}`);
+    console.log(`Connected to MongoDB. App listening on port ${port}`);
   });
 } catch (error) {
   console.error("Could not connect to MongoDB:", error);
